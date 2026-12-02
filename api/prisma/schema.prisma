@@ -1,0 +1,109 @@
+datasource db {
+  provider = "postgresql"
+}
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+enum Role {
+  ADMIN
+  TEACHER
+}
+
+enum SessionType {
+  FIXED
+  MAKEUP
+}
+
+enum SessionStatus {
+  CONFIRMED
+  MISSED
+  CANCELLED
+}
+
+enum Semester {
+  SEMESTER_1
+  SEMESTER_2
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  name      String
+  role      Role     @default(TEACHER)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  courses  Course[]
+  sessions Session[]
+
+  @@map("users")
+}
+
+model Classroom {
+  id        String   @id @default(uuid())
+  name      String
+  building  String
+  capacity  Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  sessions Session[]
+
+  @@unique([name, building])
+  @@map("classrooms")
+}
+
+model Course {
+  id        String   @id @default(uuid())
+  code      String
+  name      String
+  semester  Semester @default(SEMESTER_1)
+  teacherId String
+  teacher   User     @relation(fields: [teacherId], references: [id], onDelete: Restrict)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  sessions Session[]
+
+  @@unique([code, semester])
+  @@map("courses")
+}
+
+model Session {
+  id           String        @id @default(uuid())
+  type         SessionType   @default(FIXED)
+  status       SessionStatus @default(CONFIRMED)
+  studentGroup String
+  academicYear String
+  deliveryMode String
+  date         DateTime      @db.Date
+  slotNumber   Int
+  reason       String?
+
+  courseId String
+  course   Course @relation(fields: [courseId], references: [id], onDelete: Restrict)
+
+  classroomId String
+  classroom   Classroom @relation(fields: [classroomId], references: [id], onDelete: Restrict)
+
+  createdById String
+  createdBy   User @relation(fields: [createdById], references: [id], onDelete: Restrict)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Classroom & studentGroup non-overlap for CONFIRMED sessions are additionally
+  // enforced at the PostgreSQL level via partial unique indexes in migration.sql:
+  // CREATE UNIQUE INDEX unique_confirmed_classroom_slot ON sessions ("classroomId", "date", "slotNumber") WHERE status = 'CONFIRMED';
+  // CREATE UNIQUE INDEX unique_confirmed_student_group_slot ON sessions ("studentGroup", "date", "slotNumber") WHERE status = 'CONFIRMED';
+  @@index([classroomId, date, slotNumber])
+  @@index([studentGroup, date, slotNumber])
+  @@index([date, slotNumber])
+  @@map("sessions")
+}

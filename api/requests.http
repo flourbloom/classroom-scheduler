@@ -1,0 +1,22 @@
+@baseUrl = http://localhost:3000
+
+### Health check
+GET {{baseUrl}}/
+
+### List users
+GET {{baseUrl}}/users
+
+### List classrooms (paginated)
+GET {{baseUrl}}/classrooms?page=1&limit=10
+
+### Search available classrooms for a date and slot (1-8)
+GET {{baseUrl}}/classrooms/available?date=2026-11-09&slotNumber=1&minCapacity=20
+
+### List courses
+GET {{baseUrl}}/courses
+
+### List sessions (paginated + filtered)
+GET {{baseUrl}}/sessions?page=1&limit=10&studentGroup=I3-SE
+
+### Invalid availability request (400 Bad Request)
+GET {{baseUrl}}/classrooms/available?date=2026-11-09&slotNumber=9
